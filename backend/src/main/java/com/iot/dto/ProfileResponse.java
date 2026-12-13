@@ -1,30 +1,14 @@
-
 package com.iot.dto;
 
 public class ProfileResponse {
+    private final String name;
+    private final String email;
 
-    private String name;
-    private String studentId;
-    private String dob;
-
-    public ProfileResponse(
-            String name,
-            String studentId,
-            String dob) {
+    public ProfileResponse(String name, String email) {
         this.name = name;
-        this.studentId = studentId;
-        this.dob = dob;
+        this.email = email;
     }
 
-    public String getName() {
-        return name;
-    }
-
-    public String getStudentId() {
-        return studentId;
-    }
-
-    public String getDob() {
-        return dob;
-    }
+    public String getName() { return name; }
+    public String getEmail() { return email; }
 }

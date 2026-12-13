@@ -1,6 +1,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, Clock, X } from "lucide-react";
+import UserAvatar from "../components/UserAvatar";
 import "../styles/DataSensor.css";
 
 const API = "http://localhost:8080/api/sensor-data";
@@ -275,14 +276,12 @@ function DataSensor() {
 
         <section className="data-user">
           <div className="data-avatar">
-            <span>👤</span>
+            <UserAvatar name={currentUser?.name} />
           </div>
           <div className="data-user-info">
             <strong>{currentUser?.name || "Người dùng"}</strong>
             <small>
-              {currentUser?.msv
-                ? `MSV: ${currentUser.msv}`
-                : "Thông tin hệ thống"}
+              {currentUser?.email || "Thông tin hệ thống"}
             </small>
           </div>
         </section>

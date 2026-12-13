@@ -1,0 +1,68 @@
+CREATE DATABASE IF NOT EXISTS `SensorIoT_LTM`
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
+USE `SensorIoT_LTM`;
+
+CREATE TABLE `User` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `Name` VARCHAR(255) NOT NULL,
+    `Email` VARCHAR(255) NOT NULL UNIQUE,
+    `Password` VARCHAR(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `Sensor` (
+    `Id` INT AUTO_INCREMENT PRIMARY KEY,
+    `Name` VARCHAR(255) NOT NULL UNIQUE,
+    `Unit` VARCHAR(50) NOT NULL,
+    `updatedAt` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `Devices` (
+    `Id` INT AUTO_INCREMENT PRIMARY KEY,
+    `Name` VARCHAR(255) NOT NULL UNIQUE,
+    `Description` TEXT,
+    `Status` ENUM('ON', 'OFF') NOT NULL DEFAULT 'OFF',
+    `sensorId` INT NOT NULL UNIQUE,
+    `updatedAt` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT `fk_devices_sensor`
+        FOREIGN KEY (`sensorId`)
+        REFERENCES `Sensor`(`Id`)
+        ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `SensorData` (
+    `Id` INT AUTO_INCREMENT PRIMARY KEY,
+    `sensorId` INT NOT NULL,
+    `Value` DECIMAL(10,2) NOT NULL,
+    `createdAt` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT `fk_sensor_data_sensor`
+        FOREIGN KEY (`sensorId`)
+        REFERENCES `Sensor`(`Id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE `ActionHistory` (
+    `Id` INT AUTO_INCREMENT PRIMARY KEY,
+    `userId` INT NOT NULL,
+    `deviceId` INT NOT NULL,
+    `Action` ENUM('ON', 'OFF') NOT NULL,
+    `Status` ENUM('PENDING', 'SUCCESS', 'FAIL')
+        NOT NULL DEFAULT 'PENDING',
+    `updatedAt` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT `fk_action_user`
+        FOREIGN KEY (`userId`)
+        REFERENCES `User`(`id`)
+        ON DELETE CASCADE,
+
+    CONSTRAINT `fk_action_device`
+        FOREIGN KEY (`deviceId`)
+        REFERENCES `Devices`(`Id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

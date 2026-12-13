@@ -10,11 +10,18 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
+import java.util.regex.Pattern;
+
 @Service
 public class AuthService {
+    private static final Pattern EMAIL_FORMAT = Pattern.compile(
+            "[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+");
+    private static final String INVALID_CREDENTIALS = "Email hoặc mật khẩu không đúng.";
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtUtil jwtUtil; // Tiêm JwtUtil
+    private final JwtUtil jwtUtil;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
         this.userRepository = userRepository;
@@ -24,51 +31,56 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if (request.getName() == null || request.getName().trim().isEmpty()
-                || request.getMsv() == null || request.getMsv().trim().isEmpty()
-                || request.getPassword() == null || request.getPassword().length() < 6
-                || request.getDate() == null) {
-            throw new IllegalArgumentException("Vui lòng nhập đầy đủ thông tin; mật khẩu tối thiểu 6 ký tự.");
-        }
+        String name = request.getName() == null ? "" : request.getName().strip();
+        String email = normalizeEmail(request.getEmail());
+        String password = request.getPassword();
 
-        String msv = request.getMsv().trim();
-        if (userRepository.existsByMsvIgnoreCase(msv)) {
-            throw new IllegalArgumentException("Mã sinh viên đã được đăng ký.");
+        if (name.isEmpty() || name.length() > 255) {
+            throw new IllegalArgumentException("Tên phải có từ 1 đến 255 ký tự.");
+        }
+        if (email.length() > 255 || !EMAIL_FORMAT.matcher(email).matches()) {
+            throw new IllegalArgumentException("Vui lòng nhập email hợp lệ.");
+        }
+        if (password == null || password.isBlank() || password.length() < 6) {
+            throw new IllegalArgumentException("Mật khẩu phải có ít nhất 6 ký tự.");
+        }
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new IllegalArgumentException("Email đã được đăng ký.");
         }
 
         User user = new User();
-        user.setName(request.getName().trim());
-        user.setMsv(msv);
-        user.setUsername(msv);
-        user.setDate(request.getDate());
-        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setName(name);
+        user.setEmail(email);
+        user.setPassword(passwordEncoder.encode(password));
+
         User saved = userRepository.save(user);
-
-        // Sinh token
-        String token = jwtUtil.generateToken(saved.getMsv());
-
-        return new AuthResponse("Đăng ký thành công.", token, saved.getId(),
-                saved.getName(), saved.getMsv(),
-                saved.getDate() == null ? null : saved.getDate().toString());
+        return createResponse("Đăng ký thành công.", saved);
     }
 
     public AuthResponse login(LoginRequest request) {
-        if (request.getMsv() == null || request.getPassword() == null) {
-            throw new IllegalArgumentException("Vui lòng nhập mã sinh viên và mật khẩu.");
+        String email = normalizeEmail(request.getEmail());
+        String password = request.getPassword();
+
+        if (email.isEmpty() || password == null || password.isBlank()) {
+            throw new IllegalArgumentException("Vui lòng nhập email và mật khẩu.");
         }
 
-        User user = userRepository.findByMsvIgnoreCase(request.getMsv().trim())
-                .orElseThrow(() -> new IllegalArgumentException("Mã sinh viên hoặc mật khẩu không đúng."));
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new IllegalArgumentException(INVALID_CREDENTIALS));
 
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            throw new IllegalArgumentException("Mã sinh viên hoặc mật khẩu không đúng.");
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            throw new IllegalArgumentException(INVALID_CREDENTIALS);
         }
 
-        // Sinh token khi đăng nhập thành công
-        String token = jwtUtil.generateToken(user.getMsv());
+        return createResponse("Đăng nhập thành công.", user);
+    }
 
-        return new AuthResponse("Đăng nhập thành công.", token, user.getId(),
-                user.getName(), user.getMsv(),
-                user.getDate() == null ? null : user.getDate().toString());
+    private static String normalizeEmail(String email) {
+        return email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
+    }
+
+    private AuthResponse createResponse(String message, User user) {
+        String token = jwtUtil.generateToken(user.getEmail());
+        return new AuthResponse(message, token, user.getId(), user.getName(), user.getEmail());
     }
 }

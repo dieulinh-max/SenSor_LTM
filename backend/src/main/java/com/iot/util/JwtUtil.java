@@ -30,6 +30,9 @@ public class JwtUtil {
     public String extractMsv(String token) {
         return getClaims(token).getSubject();
     }
+    public String extractEmail(String token) {
+        return getClaims(token).getSubject();
+    }
 
     public boolean validateToken(String token) {
         try {

@@ -9,6 +9,7 @@ import {
   Droplets,
   ArrowUpDown,
 } from "lucide-react";
+import UserAvatar from "../components/UserAvatar";
 import "../styles/ActionHistory.css";
 
 const API = "http://localhost:8080/api/action-history";
@@ -272,15 +273,13 @@ function ActionHistory() {
 
         <section className="action-user">
           <div className="action-avatar">
-            <span>👤</span>
+            <UserAvatar name={currentUser?.name} />
             <i className="action-avatar-dot" />
           </div>
           <div className="action-user-info">
             <strong>{currentUser?.name || "Người dùng"}</strong>
             <small>
-              {currentUser?.msv
-                ? `MSV: ${currentUser.msv}`
-                : "Thông tin hệ thống"}
+              {currentUser?.email || "Thông tin hệ thống"}
             </small>
           </div>
         </section>

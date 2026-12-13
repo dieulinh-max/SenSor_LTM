@@ -15,6 +15,7 @@ import {
   Droplets,
 } from "lucide-react";
 
+import UserAvatar from "../components/UserAvatar";
 import "../styles/Dashboard.css";
 
 const DASHBOARD_API = "http://localhost:8080/api/dashboard";
@@ -634,7 +635,9 @@ export default function Dashboard() {
             <p>
               Giám sát dữ liệu cảm biến được ghi nhận từ hệ thống.
             </p>
-
+            {summary?.updatedAt && (
+              <p>Cập nhật cảm biến lần cuối: {formatFullTime(summary.updatedAt)}</p>
+            )}
             {error && <p role="alert">{error}</p>}
             {loading && <p>Đang tải dữ liệu...</p>}
           </section>
@@ -688,7 +691,7 @@ export default function Dashboard() {
           {/* Thông tin người dùng */}
           <section className="dash-card dash-profile">
             <div className="dash-avatar">
-              <span>👤</span>
+              <UserAvatar name={currentUser?.name} />
               <i className="dash-avatar-dot" />
             </div>
 
@@ -698,9 +701,7 @@ export default function Dashboard() {
               </strong>
 
               <span>
-                {currentUser?.msv
-                  ? `MSV: ${currentUser.msv}`
-                  : "Cập nhật tự động mỗi 2 giây"}
+                {currentUser?.email || "Cập nhật tự động mỗi 2 giây"}
               </span>
             </div>
           </section>
